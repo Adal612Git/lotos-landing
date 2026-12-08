@@ -14,7 +14,7 @@ const assert = require('node:assert/strict');
       try { if ((await fetch(base)).ok) break; } catch {}
       await new Promise(r=>setTimeout(r,500));
     }
-    for (const width of [320,375,768,1024,1440,1920]) {
+    for (const width of [320,360,375,390,768,1024,1440,1920]) {
       const context = await browser.newContext({ viewport: {width,height:900}, reducedMotion:'reduce' });
       const page = await context.newPage();
       const errors = [];
@@ -33,16 +33,13 @@ const assert = require('node:assert/strict');
       check(metrics.mailto>0,width+' missing contact');
       check(metrics.canonical==='https://lotostec.com/',width+' canonical');
       await page.keyboard.press('Tab');
-      check(await page.locator('.skip-link').evaluate(e=>e===document.activeElement),width+' first keyboard focus');
-      if(width<=620){
-        const button=page.locator('.menu-toggle');
-        await button.focus();
-        await page.keyboard.press('Enter');
-        check(await button.getAttribute('aria-expanded')==='true',width+' menu open');
-        await page.keyboard.press('Escape');
-        check(await button.getAttribute('aria-expanded')==='false',width+' menu close');
-        check(await button.evaluate(e=>e===document.activeElement),width+' focus return');
-      }
+      check(await page.locator('.skip').evaluate(e=>e===document.activeElement),width+' first keyboard focus');
+      await page.getByRole('link',{name:'Servicios',exact:true}).click();
+      check(page.url().endsWith('#servicios'),width+' services navigation');
+      await page.locator('#advance').click();
+      check(await page.locator('#stage').innerText()==='Relevo aprobado',width+' handoff approval');
+      await page.locator('#advance').click();
+      await page.evaluate(()=>window.scrollTo(0,0));
       const axe=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze();
       const violations=axe.violations.map(v=>({id:v.id,impact:v.impact,targets:v.nodes.map(n=>n.target)}));
       check(!violations.length,width+' axe: '+violations.map(v=>v.id).join(','));
@@ -53,7 +50,7 @@ const assert = require('node:assert/strict');
     }
     const nojs=await browser.newPage({javaScriptEnabled:false,viewport:{width:320,height:900}});
     await nojs.goto(base);
-    check(await nojs.locator('#site-nav').isVisible(),'no-JS mobile navigation');
+    check(await nojs.locator('header nav').isVisible(),'no-JS mobile navigation');
     await nojs.close();
     for(const path of ['/favicon.svg','/robots.txt','/sitemap.xml']){
       check((await fetch(base+path)).ok,'missing '+path);
