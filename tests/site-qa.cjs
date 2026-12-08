@@ -15,7 +15,8 @@ const assert = require('node:assert/strict');
       await new Promise(r=>setTimeout(r,500));
     }
     for (const width of [320,375,768,1024,1440,1920]) {
-      const page = await browser.newPage({ viewport: {width,height:900}, reducedMotion:'reduce' });
+      const context = await browser.newContext({ viewport: {width,height:900}, reducedMotion:'reduce' });
+      const page = await context.newPage();
       const errors = [];
       page.on('pageerror', e=>errors.push(String(e)));
       const response = await page.goto(base);
@@ -48,7 +49,7 @@ const assert = require('node:assert/strict');
       check(!errors.length,width+' runtime errors '+errors.join(','));
       await page.screenshot({path:'qa-output/site-'+width+'.png',fullPage:true});
       report.push({width,metrics,violations,errors});
-      await page.close();
+      await context.close();
     }
     const nojs=await browser.newPage({javaScriptEnabled:false,viewport:{width:320,height:900}});
     await nojs.goto(base);
